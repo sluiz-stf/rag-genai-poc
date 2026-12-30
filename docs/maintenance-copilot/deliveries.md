@@ -4,7 +4,7 @@ Technical owner and final approver: Stênia Luiz Santos. Reviewers do not change
 
 | Delivery | Implements | Reviews | Planned | Status |
 | --- | --- | --- | --- | --- |
-| A. Corpus and baseline benchmark | Claude | Codex | Weeks 1–3 | Implemented, under review by Codex |
+| A. Corpus and baseline benchmark | Claude | Codex | Weeks 1–3 | Fixes for B01 and B02 done, awaiting Codex verification |
 | B. Vertex AI and pgvector | Codex | Claude | Weeks 4–6 | Not started |
 | C. ADK, MCP and agent | Claude | Codex | Weeks 7–10 | Not started |
 | D. Evaluation and results | Codex | Claude | Weeks 11–12 | Not started |

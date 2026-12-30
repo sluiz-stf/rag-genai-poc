@@ -7,7 +7,10 @@ import chromadb
 import pytest
 
 from src.eval import benchmark as b
+from src.index.build_index import build
 from src.ingest.fetch_corpus import MANIFEST, fetch
+from src.retriever.retriever import collection, database
+from src.utils import settings as cfg
 
 
 def chunk(source, page, text=""):
@@ -72,15 +75,52 @@ def test_gold_check_rejects_wrong_page():
         b.check_gold([case], {("b.pdf", 8): "is RED"})
 
 
-def test_reset_index_replaces_the_collection(tmp_path):
-    client = chromadb.PersistentClient(path=str(tmp_path))
-    b.reset_index(client, "bench", "m")
-    client.get_collection("bench", embedding_function=None).add(
-        ids=["1"], embeddings=[[1.0]]
-    )
-    b.reset_index(client, "bench", "m")
-    col = client.get_collection("bench", embedding_function=None)
+def seeded(path, name):
+    client = chromadb.PersistentClient(path=str(path))
+    col = client.create_collection(name, embedding_function=None)
+    col.add(ids=["1"], embeddings=[[1.0]])
+    return client
+
+
+def test_reset_index_replaces_the_collection(tmp_path, monkeypatch):
+    monkeypatch.setattr(b, "INDEX_PATH", tmp_path)
+    client = seeded(tmp_path, b.COLLECTION)
+    b.reset_index(client, b.COLLECTION, "m")
+    col = client.get_collection(b.COLLECTION, embedding_function=None)
     assert col.count() == 0 and col.metadata["hnsw:num_threads"] == 1
+
+
+@pytest.mark.parametrize(
+    "folder, name", [("bench", "portfolio_local"), ("demo", b.COLLECTION)]
+)
+def test_reset_index_refuses_other_targets(tmp_path, monkeypatch, folder, name):
+    monkeypatch.setattr(b, "INDEX_PATH", tmp_path / "bench")
+    client = seeded(tmp_path / folder, name)
+    with pytest.raises(RuntimeError, match="Refusing"):
+        b.reset_index(client, name, "m")
+    assert client.get_collection(name, embedding_function=None).count() == 1
+
+
+def test_run_preserves_knowledge_desk_when_settings_were_preloaded(
+    tmp_path, monkeypatch
+):
+    # run() changes the environment. Restore it afterwards.
+    for key in ("RAG_MODE", "RERANK", "CHROMA_PATH", "CHROMA_COLLECTION"):
+        monkeypatch.setenv(key, "")
+    monkeypatch.setattr(cfg, "MODE", "local")
+    monkeypatch.setattr(cfg, "RERANK", False)
+    monkeypatch.setattr(cfg, "MODEL", "word-hash-v1")
+    monkeypatch.setattr(cfg, "PATH", str(tmp_path / "demo"))
+    monkeypatch.setattr(cfg, "COLLECTION", "portfolio_local")
+    database.cache_clear()
+    try:
+        assert build("examples") == 3
+        with pytest.raises(RuntimeError, match="Refusing"):
+            b.run(1, tmp_path / "out")
+        assert collection().count() == 3
+        assert not (tmp_path / "out").exists()
+    finally:
+        database.cache_clear()
 
 
 def test_pilot_shape():

@@ -48,11 +48,11 @@ To approve a case, change its `review` value from `pending` to `approved`, then 
 
 ## MC-04 · direct_lookup
 
-**Question:** What is the soft foot tolerance when aligning coupled machines?
+**Question:** In the NASA guide's table of alignment related tolerances, what is the maximum soft foot?
 
-**Expected:** 0.002 inch maximum at each foot.
+**Expected:** 0.002 inch maximum (0.002 inch or less).
 
-- Evidence 1, NASA RCM: p. 60 “Soft Foot 0.002" max” **or** p. 310 “Soft Foot ALL <0.002 inch”
+- Evidence 1, NASA RCM: p. 60 “Soft Foot 0.002" max”
 
 - [ ] Approved
 - Notes:

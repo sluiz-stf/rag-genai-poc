@@ -18,6 +18,8 @@ K = 5
 SEARCH_WIDTH = 2000  # must exceed the number of indexed passages
 ROOT = Path(__file__).resolve().parents[2]
 DATASET = ROOT / "src" / "eval" / "maintenance_pilot.jsonl"
+INDEX_PATH = ROOT / "data" / "chroma-maintenance"
+COLLECTION = "maintenance_local"
 RESULTS = ROOT / "docs" / "maintenance-copilot" / "results"
 
 
@@ -81,11 +83,21 @@ def percentile(values, q):
     return sorted(values)[max(0, math.ceil(q / 100 * len(values)) - 1)]
 
 
+def check_isolation(client, name):
+    """Refuse any store or collection other than the ones owned by the benchmark."""
+    path = Path(client.get_settings().persist_directory).resolve()
+    if path != INDEX_PATH.resolve() or name != COLLECTION:
+        raise RuntimeError(
+            f"Refusing to reset {name!r} in {path}. Run the benchmark in its own process."
+        )
+
+
 def reset_index(client, name, model):
     """Create an empty index whose search is exhaustive and repeatable.
 
     Default HNSW settings returned different neighbors after each rebuild.
     """
+    check_isolation(client, name)
     if name in {c.name for c in client.list_collections()}:
         client.delete_collection(name)
     client.create_collection(
@@ -197,8 +209,8 @@ def run(repeats, output):
     os.environ.update(
         RAG_MODE="local",
         RERANK="0",
-        CHROMA_PATH=str(ROOT / "data" / "chroma-maintenance"),
-        CHROMA_COLLECTION="maintenance",
+        CHROMA_PATH=str(INDEX_PATH),
+        CHROMA_COLLECTION=COLLECTION.removesuffix("_local"),
     )
     import chromadb
 
@@ -211,6 +223,7 @@ def run(repeats, output):
 
     if settings.MODE != "local" or settings.RERANK:
         raise RuntimeError("Run the benchmark in its own process")
+    check_isolation(database(), settings.COLLECTION)
     fetch()
     cases = load_gold()
     check_gold(

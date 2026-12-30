@@ -9,19 +9,19 @@
     "search": "exhaustive",
     "repeats": 20,
     "manifest_sha256": "6d15dad75a02ef4988549a0cb25be23c86a2d251fa833dbbd5f67bf918dfd12b",
-    "gold_sha256": "1a4afad70d1e5fd2b588049a040776dfc6993cffbf5e23ce1227e67cf59cb5ca"
+    "gold_sha256": "ae48ff31bbcd67ffbc2f74026152d460c25a46f1a93430e22d2e47a468ca4286"
   },
   "metrics": {
     "recall_at_5": 0.5455,
     "passage_recall_at_5": 0.5455,
-    "precision_at_5": 0.2348,
+    "precision_at_5": 0.2167,
     "correct_refusal_rate": 1.0,
     "false_refusal_rate": 0.1818,
     "by_category": {
       "direct_lookup": {
         "questions": 4,
         "recall_at_5": 0.75,
-        "precision_at_5": 0.3,
+        "precision_at_5": 0.25,
         "abstained": 0.0
       },
       "maintenance_procedure": {
@@ -39,8 +39,8 @@
     }
   },
   "latency_ms": {
-    "p50": 3.59,
-    "p95": 4.76,
+    "p50": 3.23,
+    "p95": 4.35,
     "samples": 300
   },
   "cases": [
@@ -92,14 +92,14 @@
       "category": "direct_lookup",
       "recall_at_5": 1.0,
       "passage_recall_at_5": 1.0,
-      "precision_at_5": 0.4,
+      "precision_at_5": 0.2,
       "abstained": false,
       "returned": [
-        "nasa-rcm-guide-2008 p.310",
         "nasa-rcm-guide-2008 p.60",
-        "nasa-rcm-guide-2008 p.308",
+        "nasa-rcm-guide-2008 p.310",
         "nasa-rcm-guide-2008 p.311",
-        "nasa-rcm-guide-2008 p.319"
+        "nasa-rcm-guide-2008 p.61",
+        "nasa-rcm-guide-2008 p.275"
       ]
     },
     {

@@ -13,7 +13,9 @@ Run `python -m src.eval.benchmark` from the repository root. It forces local mod
 
 ## Repeatability
 
-ChromaDB uses approximate search. With its default settings, precision@5 ranged from 21.7% to 24.2% across rebuilds of the same corpus, while recall did not change. The benchmark therefore builds its own index with single-threaded, exhaustive search. Knowledge Desk keeps the default settings, so its results can differ slightly from the benchmark. Quality metrics repeat exactly on the same software versions. Latency varies with the machine.
+ChromaDB uses approximate search. With its default settings, precision@5 ranged from 21.7% to 24.2% across rebuilds of the same corpus, while recall did not change (measured before the MC-04 correction). The benchmark therefore builds its own index with single-threaded, exhaustive search. Knowledge Desk keeps the default settings, so its results can differ slightly from the benchmark. Quality metrics repeat exactly on the same software versions. Latency varies with the machine.
+
+The benchmark deletes and rebuilds only the collection `maintenance_local` in `data/chroma-maintenance`. It checks both before any deletion and stops if settings loaded earlier point elsewhere, so it cannot replace the Knowledge Desk index.
 
 ## Limitations
 

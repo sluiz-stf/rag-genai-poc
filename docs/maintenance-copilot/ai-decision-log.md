@@ -15,6 +15,8 @@ Claude and Codex act as engineering assistants. Stênia Luiz Santos decides.
 | 2026-12-30 | Do not commit the PDFs, only URLs and hashes | Claude | Accepted with ADR-003 |
 | 2026-12-30 | Report false refusals and passage-level recall as well as the requested metrics | Claude | Implemented, pending approval |
 | 2026-12-30 | Use exhaustive search in the benchmark, because default results changed between rebuilds | Claude | Implemented, pending approval |
+| 2026-12-30 | B01: validate the benchmark store and collection before deleting | Codex | Accepted and implemented |
+| 2026-12-30 | B02: align MC-04 with one criterion, because NASA p. 60 gives a 0.002 inch maximum and p. 310 gives less than 0.002 inch | Codex | Accepted. The question now refers to the table on p. 60 |
 | 2026-12-30 | Tune the 50% refusal filter after seeing the results | Considered by Claude | Rejected. It would bias the baseline |
 
 The 15 questions and expected answers were drafted by Claude from the documents before the benchmark ran. The owner accepted them for the pilot without a case-by-case check, so results stay provisional.
