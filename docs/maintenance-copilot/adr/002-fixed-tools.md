@@ -1,6 +1,6 @@
 # ADR-002: Use fixed, parameterized tools instead of free-form SQL
 
-Status: Proposed. Date: 2026-12-30.
+Status: Accepted by Stênia Luiz Santos on 2026-12-30.
 
 ## Context
 

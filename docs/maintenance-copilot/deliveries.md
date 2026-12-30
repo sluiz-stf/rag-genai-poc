@@ -4,7 +4,7 @@ Technical owner and final approver: Stênia Luiz Santos. Reviewers do not change
 
 | Delivery | Implements | Reviews | Planned | Status |
 | --- | --- | --- | --- | --- |
-| A. Corpus and baseline benchmark | Claude | Codex | Weeks 1–3 | Implemented, awaiting gold set validation and review |
+| A. Corpus and baseline benchmark | Claude | Codex | Weeks 1–3 | Implemented, under review by Codex |
 | B. Vertex AI and pgvector | Codex | Claude | Weeks 4–6 | Not started |
 | C. ADK, MCP and agent | Claude | Codex | Weeks 7–10 | Not started |
 | D. Evaluation and results | Codex | Claude | Weeks 11–12 | Not started |
@@ -16,13 +16,13 @@ Technical owner and final approver: Stênia Luiz Santos. Reviewers do not change
 
 - [x] Tag `v0-knowledge-desk` preserves the previous version.
 - [x] Third-party PDF removed from the current tree. It remains in Git history.
-- [x] [Diagnosis](diagnosis.md) and three proposed ADRs recorded.
+- [x] [Diagnosis](diagnosis.md) and three ADRs recorded.
 - [x] Three public documents with origin, edition, hash and [reuse terms](../../corpus/SOURCES.md).
 - [x] 15 pilot questions in four categories, four of them unanswerable.
 - [x] One command reproduces the [baseline](results/baseline-local.md).
 - [x] Automated tests and the existing Knowledge Desk demo check pass. Cloud cost: zero.
-- [ ] ADRs approved by the owner.
-- [ ] [Gold set](gold-set-review.md) validated by the owner.
+- [x] ADRs approved by the owner.
+- [x] [Gold set](gold-set-review.md) accepted by the owner for the pilot, without a case-by-case technical check. Results stay provisional.
 - [ ] Independent review by Codex completed and blocking findings resolved.
 - [ ] Owner approves push and merge.
 
@@ -41,7 +41,7 @@ Technical owner and final approver: Stênia Luiz Santos. Reviewers do not change
 
 ### D. Evaluation and results
 
-- [ ] Full gold set validated by the owner. The target is 50 questions with five repetitions, subject to budget.
+- [ ] Full gold set validated case by case, including the 15 pilot questions. The target is 50 questions with five repetitions, subject to budget.
 - [ ] Report covers quality, consistency, refusal, latency and cost, including failed experiments.
 
 ### E. Deployment (optional)

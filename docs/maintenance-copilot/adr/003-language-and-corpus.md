@@ -1,6 +1,6 @@
 # ADR-003: English-only corpus, downloaded from official sources
 
-Status: Proposed. Date: 2026-12-30.
+Status: Accepted by Stênia Luiz Santos on 2026-12-30.
 
 ## Context
 

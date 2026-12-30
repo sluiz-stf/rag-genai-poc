@@ -1,6 +1,6 @@
 # Gold set review sheet
 
-**Status: awaiting validation by Stênia Luiz Santos.** Drafted by Claude. The benchmark reads [maintenance_pilot.jsonl](../../src/eval/maintenance_pilot.jsonl). This sheet is a reading copy.
+**Status: accepted for the pilot by Stênia Luiz Santos on 2026-12-30, without a case-by-case technical check.** Cases stay `pending` and results stay PROVISIONAL until that check is done, at the latest in delivery D. Drafted by Claude. The benchmark reads [maintenance_pilot.jsonl](../../src/eval/maintenance_pilot.jsonl). This sheet is a reading copy.
 
 Pages are PDF page numbers, not the numbers printed on the page. Run `python -m src.ingest.fetch_corpus` to download the files to `data/corpus/maintenance`.
 

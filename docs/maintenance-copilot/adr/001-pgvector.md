@@ -1,6 +1,6 @@
 # ADR-001: Use PostgreSQL with pgvector as the vector store
 
-Status: Proposed. Date: 2026-12-30.
+Status: Accepted by Stênia Luiz Santos on 2026-12-30.
 
 ## Context
 
