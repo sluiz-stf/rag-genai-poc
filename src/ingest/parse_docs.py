@@ -1,39 +1,35 @@
-import os, hashlib, datetime
-from pypdf import PdfReader
+from hashlib import sha256
+from pathlib import Path
+
 from bs4 import BeautifulSoup
+from pypdf import PdfReader
 
-def read_pdf(path):
-    reader = PdfReader(path)
-    text = "\n".join([p.extract_text() or "" for p in reader.pages])
-    return text
 
-def read_md(path):
-    with open(path, "r", encoding="utf-8") as f:
-        return f.read()
-
-def read_html(path):
-    with open(path, "r", encoding="utf-8") as f:
-        soup = BeautifulSoup(f.read(), "lxml")
-    return soup.get_text(separator="\n")
-
-def load_raw_docs(raw_dir="data/raw"):
-    docs = []
-    for root, _, files in os.walk(raw_dir):
-        for fn in files:
-            p = os.path.join(root, fn)
-            if fn.lower().endswith(".pdf"):
-                text = read_pdf(p)
-            elif fn.lower().endswith(".md"):
-                text = read_md(p)
-            elif fn.lower().endswith((".html", ".htm")):
-                text = read_html(p)
-            else:
-                continue
-            docs.append({
-                "id": hashlib.md5(p.encode()).hexdigest(),
-                "path": p,
-                "title": os.path.splitext(fn)[0],
-                "text": text,
-                "ingested_at": datetime.datetime.utcnow().isoformat()
-            })
-    return docs
+def load_raw_docs(raw_dir):
+    root = Path(raw_dir).resolve()
+    for path in sorted(root.rglob("*")):
+        if not path.is_file() or not path.resolve().is_relative_to(root):
+            continue
+        suffix = path.suffix.lower()
+        if suffix == ".pdf":
+            pages = (
+                (n, p.extract_text() or "")
+                for n, p in enumerate(PdfReader(path).pages, 1)
+            )
+        elif suffix in {".txt", ".md", ".html", ".htm"}:
+            text = path.read_text(encoding="utf-8-sig")
+            if suffix in {".html", ".htm"}:
+                text = BeautifulSoup(text, "html.parser").get_text(separator="\n")
+            pages = [(None, text)]
+        else:
+            continue
+        source = path.relative_to(root).as_posix()
+        for page, text in pages:
+            if text.strip():
+                yield {
+                    "id": sha256(source.encode()).hexdigest(),
+                    "title": path.name,
+                    "source": source,
+                    "page": page,
+                    "text": text,
+                }

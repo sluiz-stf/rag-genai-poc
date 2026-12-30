@@ -1,20 +1,46 @@
+from functools import lru_cache
+
 import chromadb
-from langchain_openai import OpenAIEmbeddings
+from chromadb.config import Settings
 
-class VectorRetriever:
-    def __init__(self, path="data/chroma", collection="docs", k=8):
-        client = chromadb.PersistentClient(path=path)
-        self.coll = client.get_or_create_collection(collection)
-        self.k = k
+from src.generator.llm import embed, terms
+from src.utils import settings as cfg
 
-    def query(self, q, embeddings: OpenAIEmbeddings):
-        q_emb = embeddings.embed_query(q)
-        res = self.coll.query(query_embeddings=[q_emb], n_results=self.k, include=["documents","metadatas","distances"])
-        docs = []
-        for i in range(len(res["ids"][0])):
-            docs.append({
-                "text": res["documents"][0][i],
-                "metadata": res["metadatas"][0][i],
-                "score": 1 - res["distances"][0][i]
-            })
-        return docs
+
+@lru_cache
+def database():
+    return chromadb.PersistentClient(
+        path=cfg.PATH, settings=Settings(anonymized_telemetry=False)
+    )
+
+
+def collection():
+    col = database().get_collection(cfg.COLLECTION, embedding_function=None)
+    if col.metadata.get("model") != cfg.MODEL:
+        raise ValueError("Embedding model mismatch")
+    return col
+
+
+def retrieve(question):
+    col = collection()
+    n = min(8, col.count())
+    if not n:
+        return []
+    result = col.query(
+        query_embeddings=embed([question]),
+        n_results=n,
+        include=["documents", "metadatas", "distances"],
+    )
+    docs = []
+    for text, meta, distance in zip(
+        result["documents"][0],
+        result["metadatas"][0],
+        result["distances"][0],
+        strict=True,
+    ):
+        if cfg.MODE == "local":
+            words = terms(question)
+            if not words or len(terms(text) & words) / len(words) < 0.5:
+                continue
+        docs.append({"text": text, "metadata": meta, "distance": distance})
+    return docs

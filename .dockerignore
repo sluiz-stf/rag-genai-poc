@@ -1,0 +1,10 @@
+*
+!requirements.txt
+!src/
+!src/**
+!examples/
+!examples/**
+!.streamlit/
+!.streamlit/config.toml
+src/eval/dataset.jsonl
+**/__pycache__/

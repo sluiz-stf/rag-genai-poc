@@ -1,0 +1,1 @@
+The demo platform retains audit logs for 90 days. Access to archived logs requires approval from the data owner.

@@ -1,40 +1,32 @@
 import re
-from typing import List, Dict
 
-def split_by_headings(text: str):
-    # Heurística simples: títulos por markdown ou linhas maiúsculas longas
-    parts = re.split(r"\n(?=#+\s|[A-Z][A-Z0-9 \-/]{8,}\n)", text)
-    return [p.strip() for p in parts if p.strip()]
 
-def smart_chunk(text: str, max_tokens=400, overlap_tokens=60):
-    # fallback simples por frases
-    sents = re.split(r"(?<=[.!?])\s+", text)
-    chunks, cur = [], []
-    cur_len = 0
-    for s in sents:
-        tok = len(s.split())
-        if cur_len + tok > max_tokens and cur:
-            chunks.append(" ".join(cur))
-            # overlap
-            cur = cur[-overlap_tokens//10:] if overlap_tokens else []
-            cur_len = sum(len(x.split()) for x in cur)
-        cur.append(s)
-        cur_len += tok
-    if cur:
-        chunks.append(" ".join(cur))
-    return chunks
+def smart_chunk(text, max_words=300, overlap_words=40):
+    if not 0 <= overlap_words < max_words:
+        raise ValueError("Overlap must be smaller than the window")
+    words = text.split()
+    for start in range(0, len(words), max_words - overlap_words):
+        yield " ".join(words[start : start + max_words])
+        if start + max_words >= len(words):
+            break
 
-def chunk_document(doc: Dict, max_tokens=400):
-    sections = split_by_headings(doc["text"]) or [doc["text"]]
-    all_chunks = []
-    for i, sec in enumerate(sections):
-        chunks = smart_chunk(sec, max_tokens=max_tokens)
-        for j, ch in enumerate(chunks):
-            all_chunks.append({
-                "doc_id": doc["id"],
+
+def chunk_document(doc):
+    sections = re.split(r"(?m)(?=^#{1,6}\s)", doc["text"])
+    n = 0
+    for section in sections:
+        for text in smart_chunk(section):
+            n += 1
+            meta = {
                 "title": doc["title"],
-                "section": i,
-                "chunk_id": f"{doc['id']}_{i}_{j}",
-                "text": ch
-            })
-    return all_chunks
+                "source": doc["source"],
+                "doc_id": doc["id"],
+                "section": n,
+            }
+            if doc["page"]:
+                meta["page"] = doc["page"]
+            yield {
+                "id": f"{doc['id']}-{doc['page'] or 0}-{n}",
+                "text": text,
+                "metadata": meta,
+            }

@@ -1,0 +1,10 @@
+[browser]
+gatherUsageStats = false
+[server]
+fileWatcherType = "none"
+[theme]
+base = "light"
+primaryColor = "#0b7167"
+backgroundColor = "#fcfdfd"
+secondaryBackgroundColor = "#edf5f3"
+textColor = "#142e40"

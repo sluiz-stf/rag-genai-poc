@@ -1,184 +1,69 @@
-# RAG PoC Corporativo — FastAPI + ChromaDB + OpenAI + Streamlit + Docker
+# Knowledge Desk · Retrieval-augmented question answering
 
-PoC de Retrieval-Augmented Generation (RAG) baseada em um projeto real, pronta para rodar localmente ou via Docker com uma UI simples em Streamlit. O objetivo é reduzir o tempo entre ideia e demo, oferecer um baseline técnico claro e facilitar a evolução colaborativa.
+**Stênia Luiz Santos · Applied AI Lab**
 
-## Sumário
-- Visão geral do RAG
-- Funcionalidades
-- Arquitetura
-- Requisitos
-- Variáveis de ambiente (.env)
-- Execução com Docker (recomendado)
-- Execução local (sem Docker)
-- Estrutura do projeto
-- API (formatos)
-- Troubleshooting
-- Roadmap
-- Licença e uso interno
+A portfolio proof of concept for inspecting the evidence behind a document answer. An engineer troubleshooting a failed pipeline can search a short runbook, inspect its source and check whether the response has enough support.
 
-## Visão geral do RAG
-RAG combina um LLM com uma camada de recuperação de contexto sobre documentos internos. Em vez de “alucinar”, o modelo responde com base em trechos relevantes recuperados de um índice vetorial e cita as fontes. Fluxo: ingestão → chunking → embeddings → indexação → recuperação top-k → re-ranking (opcional) → geração condicionada ao contexto.
+![Knowledge Desk answering a recovery question using synthetic documentation](docs/knowledge-desk.png)
 
-## Funcionalidades
-- Ingestão e chunking: leitura de PDFs/MD/TXT, chunks ~400 tokens, metadados enriquecidos (title, doc_id, section e, quando disponível, page e source).
-- Indexação: embeddings com OpenAI (text-embedding-3-large/small) e persistência local no ChromaDB.
-- Recuperação: consulta vetorial top-k na coleção persistida e formatação de fontes sem duplicatas.
-- Geração com contexto: endpoint /ask monta prompt com os trechos recuperados e chama o LLM (gpt-4o-mini por padrão), retornando citações inline e uma lista de fontes com snippets.
-- UI Streamlit: perguntas/respostas com exibição de fontes, status da API e métricas rápidas.
-- Docker Compose: sobe API e UI com um comando, montando data/ e .env dentro dos containers.
+## Try it without an API key
 
-## Arquitetura
-``` mermaid
----
-config:
-  flowchart:
-    htmlLabels: false
----
+On Windows with Python 3.11 on PATH, double-click **Iniciar-RAG.cmd**. The first installation requires internet access. On other systems create and activate a Python 3.11 virtual environment, then run:
+
+```sh
+python -m pip install -r requirements.txt
+python scripts/demo.py
+```
+
+Open [Knowledge Desk](http://127.0.0.1:8501) or [API docs](http://127.0.0.1:8000/docs). Stop with Ctrl+C. The launcher always selects the local example index. The Docker alternative is `docker compose up --build` for the local demo.
+
+Try these questions with the three fictional documents in [examples](examples).
+
+| Question | Expected evidence |
+| --- | --- |
+| What should I check after a failed pipeline run? | Checkpoint and checksum in recovery.md |
+| How long are audit logs retained? | 90 days in retention.txt |
+| How many reviewers for a release? | Two reviewers in release.md |
+| What is the office lunch menu? | Abstain with no sources |
+
+## Design
+
+```mermaid
 flowchart LR
-  U[Usuário - UI/Swagger] -->|question| UI[Streamlit] -->|HTTP| B[FastAPI /ask]
-  B --> C[Retriever<br/>ChromaDB query]
-  C -->|top-k docs + metadados| D[Reranker opcional]
-  D --> E[Prompt Builder<br/>Context + Question]
-  E --> F[LLM Chat Completions]
-  F -->|answer + citations| B --> UI
-
-  subgraph Persistência
-    G[ChromaDB<br/>data/chroma]
-  end
-
-  subgraph Indexação
-    H[Ingestão + Chunking]
-    I[Embeddings<br/>OpenAI]
-    H --> I --> G
-  end
-
-  C <-- query_embeddings --> I
-```
-## Requisitos
-
-* Linguagem/Runtime: Python 3.11, FastAPI, Uvicorn.
-* Vetor store: ChromaDB (persistência local em data/chroma).
-* Embeddings: OpenAI (text-embedding-3-large/small) — com opção futura de SentenceTransformers local.
-* LLM: OpenAI Chat (gpt-4o-mini padrão, ajustável via .env).
-* Docker Desktop (para execução com Docker).
-
-## Variáveis de ambiente (.env)
-
-Crie um arquivo .env na raiz do projeto com, por exemplo:
-```
-OPENAI_API_KEY=sk-...
-EMBEDDING_MODEL=text-embedding-3-small
-CHAT_MODEL=gpt-4o-mini
-CHROMA_PATH=data/chroma
-CHROMA_COLLECTION=docs
-```
-Dica: salve o .env como UTF-8 sem BOM. O projeto possui fallback para BOM, mas o ideal é sem BOM.
-
-## Execução com Docker (recomendado)
-
-Pré-requisito: Docker Desktop rodando ("Docker Desktop is running").
-
-1) Subir serviços (API + UI)
-```
-docker compose up --build -d
-```
-Verifique:
-```
-docker compose ps
-```
-Containers rag-api e rag-ui devem estar "Up".
-
-2) Indexar documentos dentro do container da API (se ainda não indexou)
-
-Coloque seus PDFs/MD/TXT em data/raw
-
-Rode no container:
-```
-docker compose exec rag-api python -m src.index.
-build_index
-```
-Confirme a coleção:
-```
-docker compose exec rag-api sh -c "ls -la /app/data/chroma"
-```
-3) Acessar
-
-  * UI: http://localhost:8501
-  * API (Swagger): http://localhost:8000/docs
-  * Health: http://localhost:8000/health
-
-Observações:
-
-  * O compose monta ./data em /app/data e também monta o .env (somente leitura).
-  * A UI dentro do Docker fala com a API pelo host rag-api (configurado via RAG_API_URL). No navegador, acesse a UI em http://localhost:8501.
-
-## Estrutura do projeto
-
-```
-rag-genai-poc/
-├─ src/
-│  ├─ api/
-│  │  └─ main.py            # FastAPI: /ask, retriever, prompt builder, formatação de fontes
-│  ├─ generator/
-│  │  └─ llm.py             # Wrapper de chat OpenAI; carrega .env de forma robusta
-│  ├─ index/
-│  │  └─ build_index.py     # Ingestão, chunking, embeddings, upsert no Chroma
-│  ├─ ingest/               # Parsers utilitários, se aplicável
-│  └─ ui/
-│     └─ app.py             # UI Streamlit
-├─ data/
-│  ├─ raw/                  # Documentos de entrada; não versionados
-│  ├─ processed/            # Opcional
-│  └─ chroma/               # Persistência ChromaDB
-├─ Dockerfile
-├─ docker-compose.yml
-├─ requirements.txt
-├─ .env                     # não versionado
-├─ .gitignore
-└─ README.md
+    A[PDF, Markdown, HTML, TXT] --> B[Page and section windows]
+    B --> C[Embeddings or local word hashing]
+    C --> D[(ChromaDB)]
+    E[Streamlit] --> F[FastAPI POST /ask]
+    F --> D
+    D --> G[Top 8 candidates]
+    G --> H[Optional Cross-Encoder]
+    H --> I[Excerpt or OpenAI answer]
+    I --> J[Source list or abstention]
 ```
 
-Dica: para evitar erro de import no container, inclua __init__.py em src/, src/index/ e src/ingest/, e defina PYTHONPATH=/app no serviço rag-api do docker-compose.
+- **Local** uses hashed word features, cosine retrieval and a 50% query-term coverage heuristic. The UI returns the top passage verbatim after whitespace normalization. No generative model runs in this mode. Paraphrases can be missed and shared terms can produce false matches.
+- **OpenAI** embeds the corpus and questions and passes up to five passages to a chat model. Answers without a numeric citation, with an out-of-range numeric citation or with the explicit UNKNOWN signal are declined. Citation checks verify references, not factual entailment. Sources include all context candidates supplied to the model.
+- **Optional ranking** uses a Cross-Encoder to reorder candidates before the final selection. It requires a separate package and model download. No quality or latency gain is assumed.
+- **Ingestion** preserves relative filenames, PDF page numbers and passage numbers. Windows contain up to 300 words with 40 words of overlap within a section. PDFs require a text layer. Indexing is a full refresh of one collection. A successful nonempty refresh drops stale passages. Stop readers during updates because batches are not atomic. Use separate collection names for different corpora.
 
-## API (formatos)
+## Run the generative path separately
 
-Request (POST /ask):
+Only use documents approved for external processing. OpenAI receives document text during indexing and questions and selected context during queries. Charges may apply. Keep the API bound to loopback. It has no authentication.
 
-      {
-      "question": "Quais são os principais pontos do documento X?"
-      }
-Resposta:
-  * answer: texto ancorado em trechos dos documentos, com citações inline do tipo [Arquivo.pdf#pX-cY] quando a página for conhecida.
-  * sources: lista com metadados (title, page, section, source, doc_id) e snippet recortado do chunk.
+1. Stop the local launcher. In a virtual environment with requirements installed, copy .env.example to .env, set RAG_MODE to openai and provide OPENAI_API_KEY locally. The default input is examples. Change RAG_DOCS and CHROMA_COLLECTION together to use a separate approved corpus.
+2. Optionally install `python -m pip install -r requirements-rerank.txt` and set RERANK=1. The first reranked query downloads cross-encoder/ms-marco-MiniLM-L-6-v2.
+3. From the root run `python -m src.index.build_index` and then `python -m uvicorn src.api.main:app`. In a second activated terminal run `python -m streamlit run src/ui/app.py --server.address=127.0.0.1`.
 
-## Troubleshooting
+## Verification
 
-* UI com erro “API Error: ... rag-api:8000 timeout”
-  * Verifique se a API está “Up”: docker compose ps e docker compose logs -f rag-api.
-  * Teste conectividade dentro do container da UI: docker compose exec rag-ui curl -s http://rag-api:8000/health.
-  * Se rodar UI fora do Docker, use RAG_API_URL=http://localhost:8000.
-* Swagger responde com sources: []
-  * Índice inexistente: rode a indexação dentro do container: docker compose exec rag-api python -m src.index.build_index.
-  * Confirme data/chroma populado: docker compose exec rag-api sh -c "ls -la /app/data/chroma".
-* OPENAI_API_KEY not found
-  * Garanta .env na raiz e montado no container (./.env:/app/.env:ro).
-  * Salve .env como UTF-8 sem BOM.
-* Erro de import “No module named src” no container
-  * Inclua __init__.py em src/, src/index/, src/ingest/.
-  * Defina PYTHONPATH=/app no docker-compose.yml do serviço rag-api.
-  * Rode scripts como módulo: python -m src.index.build_index.
-* Portas em uso
-  * Edite docker-compose.yml e troque mapeamentos, por exemplo: "8080:8000" e "8601:8501". Depois: docker compose up -d --force-recreate.
+```sh
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+python scripts/demo.py --check
+```
 
-## Roadmap
+The HTTP smoke suite checks three source and phrase pairs plus one refusal. It is a small regression fixture, not an accuracy benchmark. Transport errors are recorded separately. For datasets with reference answers, the evaluator also supports normalized exact match and token F1. Run `python -m src.eval.evaluate` against an already running demo API.
 
-* Re-ranking com cross-encoder (SentenceTransformers) para melhor precisão.
-* Filtros por metadados (título, recência, tipo) e boosting.
-* Observabilidade: métricas de latência/custo, logging de Q/A em .jsonl.
-* Avaliação: conjunto de Q/A, EM/F1, groundedness/faithfulness.
-* Suporte a provedores alternativos (Azure OpenAI, embeddings locais).
+For the optional browser test, install Node.js, Microsoft Edge and playwright-core (`npm install --no-save --package-lock=false playwright-core`). Run `python scripts/demo.py --check --browser` with both ports free. This refreshes the screenshot.
 
-## Licença e uso interno
-
-PoC criada para uso interno/educacional e rápida validação. Adapte livremente para seus casos.  
-Contribua enviando PRs e abrindo issues com ideias de melhoria. Se quiser discutir aplicações específicas, me chame!
+Tests use simulated OpenAI and Cross-Encoder outputs. Live model quality, costs, model loading, Docker deployment and access controls require separate validation.

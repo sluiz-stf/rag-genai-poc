@@ -1,0 +1,1 @@
+After a failed pipeline run, check the last successful checkpoint and verify the input file checksum before retrying. The on-call engineer may retry once. Escalate a second failure to the platform team.
