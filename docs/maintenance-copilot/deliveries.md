@@ -4,7 +4,7 @@ Technical owner and final approver: Stênia Luiz Santos. Reviewers do not change
 
 | Delivery | Implements | Reviews | Planned | Status |
 | --- | --- | --- | --- | --- |
-| A. Corpus and baseline benchmark | Claude | Codex | Weeks 1–3 | Approved on 2026-12-30, merge pending |
+| A. Corpus and baseline benchmark | Claude | Codex | Weeks 1–3 | Completed on 2026-12-30 |
 | B. Vertex AI and pgvector | Codex | Claude | Weeks 4–6 | Not started |
 | C. ADK, MCP and agent | Claude | Codex | Weeks 7–10 | Not started |
 | D. Evaluation and results | Codex | Claude | Weeks 11–12 | Not started |
@@ -25,7 +25,7 @@ Technical owner and final approver: Stênia Luiz Santos. Reviewers do not change
 - [x] [Gold set](gold-set-review.md) accepted by the owner for the pilot, without a case-by-case technical check. Results stay provisional.
 - [x] Independent review by Codex completed. Blocking findings B01 and B02 resolved.
 - [x] Owner approves the delivery and the push.
-- [ ] Owner approves the merge.
+- [x] Owner approves the merge.
 
 ### B. Vertex AI and pgvector
 
