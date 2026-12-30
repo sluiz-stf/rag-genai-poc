@@ -1,0 +1,312 @@
+"""Reproducible local retrieval benchmark for the maintenance corpus.
+
+Runs offline after the corpus download, with the free word-hash baseline only.
+"""
+
+import argparse
+import json
+import math
+import os
+import platform
+import statistics
+import time
+from collections import defaultdict
+from hashlib import sha256
+from pathlib import Path
+
+K = 5
+SEARCH_WIDTH = 2000  # must exceed the number of indexed passages
+ROOT = Path(__file__).resolve().parents[2]
+DATASET = ROOT / "src" / "eval" / "maintenance_pilot.jsonl"
+INDEX_PATH = ROOT / "data" / "chroma-maintenance"
+COLLECTION = "maintenance_local"
+RESULTS = ROOT / "docs" / "maintenance-copilot" / "results"
+
+
+def squash(text):
+    return " ".join(text.split()).casefold()
+
+
+def load_gold(path=DATASET):
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    cases = [json.loads(line) for line in lines if line.strip()]
+    if not cases:
+        raise ValueError("Empty gold set")
+    return cases
+
+
+def check_gold(cases, pages):
+    """Fail unless every quote appears on its cited page. pages: (source, page) -> text."""
+    for case in cases:
+        if (case["category"] == "unanswerable") != (not case["evidence"]):
+            raise ValueError(f"{case['id']}: only unanswerable cases have no evidence")
+        for item in case["evidence"]:
+            for alt in item["any_of"]:
+                text = pages.get((item["source"], alt["page"]), "")
+                if squash(alt["quote"]) not in squash(text):
+                    raise ValueError(f"{case['id']}: quote not on page {alt['page']}")
+
+
+def on_page(chunk, item):
+    meta = chunk["metadata"]
+    return meta["source"] == item["source"] and meta.get("page") in {
+        alt["page"] for alt in item["any_of"]
+    }
+
+
+def has_quote(chunk, item):
+    meta = chunk["metadata"]
+    return meta["source"] == item["source"] and any(
+        meta.get("page") == alt["page"]
+        and squash(alt["quote"]) in squash(chunk["text"])
+        for alt in item["any_of"]
+    )
+
+
+def recall(chunks, evidence, match=on_page):
+    """Share of required evidence items matched by at least one of the top K chunks."""
+    return sum(any(match(c, e) for c in chunks[:K]) for e in evidence) / len(evidence)
+
+
+def precision(chunks, evidence):
+    """Share of returned top K chunks on a gold page. An empty result scores 0."""
+    top = chunks[:K]
+    return (
+        sum(any(on_page(c, e) for e in evidence) for c in top) / len(top)
+        if top
+        else 0.0
+    )
+
+
+def percentile(values, q):
+    """Nearest-rank percentile."""
+    return sorted(values)[max(0, math.ceil(q / 100 * len(values)) - 1)]
+
+
+def check_isolation(client, name):
+    """Refuse any store or collection other than the ones owned by the benchmark."""
+    path = Path(client.get_settings().persist_directory).resolve()
+    if path != INDEX_PATH.resolve() or name != COLLECTION:
+        raise RuntimeError(
+            f"Refusing to reset {name!r} in {path}. Run the benchmark in its own process."
+        )
+
+
+def reset_index(client, name, model):
+    """Create an empty index whose search is exhaustive and repeatable.
+
+    Default HNSW settings returned different neighbors after each rebuild.
+    """
+    check_isolation(client, name)
+    if name in {c.name for c in client.list_collections()}:
+        client.delete_collection(name)
+    client.create_collection(
+        name,
+        embedding_function=None,
+        metadata={
+            "model": model,
+            "hnsw:space": "cosine",
+            "hnsw:construction_ef": SEARCH_WIDTH,
+            "hnsw:search_ef": SEARCH_WIDTH,
+            "hnsw:M": 64,
+            "hnsw:num_threads": 1,
+        },
+    )
+
+
+def summarize(rows):
+    answerable = [r for r in rows if r["category"] != "unanswerable"]
+    unanswerable = [r for r in rows if r["category"] == "unanswerable"]
+
+    def mean(items, key):
+        return (
+            round(statistics.fmean(float(i[key]) for i in items), 4) if items else None
+        )
+
+    groups = defaultdict(list)
+    for r in answerable:
+        groups[r["category"]].append(r)
+    return {
+        "recall_at_5": mean(answerable, "recall_at_5"),
+        "passage_recall_at_5": mean(answerable, "passage_recall_at_5"),
+        "precision_at_5": mean(answerable, "precision_at_5"),
+        "correct_refusal_rate": mean(unanswerable, "abstained"),
+        "false_refusal_rate": mean(answerable, "abstained"),
+        "by_category": {
+            name: {
+                "questions": len(items),
+                **{
+                    key: mean(items, key)
+                    for key in ("recall_at_5", "precision_at_5", "abstained")
+                },
+            }
+            for name, items in groups.items()
+        },
+    }
+
+
+def report(result):
+    m, lat = result["metrics"], result["latency_ms"]
+    lines = [
+        "# Local baseline results",
+        "",
+        "Generated by `python -m src.eval.benchmark`. Do not edit by hand.",
+        "",
+        f"**Status: {result['status']}.** "
+        + (
+            "The gold set is awaiting human validation, so every quality metric may change."
+            if result["status"] == "PROVISIONAL"
+            else "Every gold case was approved by the project owner."
+        ),
+        "",
+        "| Metric | Result |",
+        "| --- | --- |",
+        f"| Recall@5 (page) | {m['recall_at_5']:.1%} |",
+        f"| Recall@5 (passage containing the quote) | {m['passage_recall_at_5']:.1%} |",
+        f"| Retrieval precision@5 | {m['precision_at_5']:.1%} |",
+        f"| Correct refusal rate (unanswerable) | {m['correct_refusal_rate']:.1%} |",
+        f"| False refusal rate (answerable) | {m['false_refusal_rate']:.1%} |",
+        f"| Latency P50 | {lat['p50']} ms |",
+        f"| Latency P95 | {lat['p95']} ms |",
+        "",
+        "| Category | Questions | Recall@5 | Precision@5 | Refused |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for name, g in m["by_category"].items():
+        lines.append(
+            f"| {name} | {g['questions']} | {g['recall_at_5']:.1%} "
+            f"| {g['precision_at_5']:.1%} | {g['abstained']:.1%} |"
+        )
+    lines += [
+        "",
+        "| ID | Category | Recall@5 | Precision@5 | Refused | Top pages returned |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for r in result["cases"]:
+        recall_, precision_ = (
+            "n/a" if r[key] is None else f"{r[key]:.2f}"
+            for key in ("recall_at_5", "precision_at_5")
+        )
+        pages = ", ".join(r["returned"]) or "none"
+        lines.append(
+            f"| {r['id']} | {r['category']} | {recall_} | {precision_} "
+            f"| {'yes' if r['abstained'] else 'no'} | {pages} |"
+        )
+    cfg = result["configuration"]
+    lines += [
+        "",
+        f"Configuration: {cfg['embedding']} embeddings, ChromaDB {cfg['chromadb']}, "
+        f"{cfg['passages']} passages, {lat['samples']} latency samples "
+        f"({cfg['repeats']} per question). Latency is measured in process, without HTTP, "
+        "a generative model or concurrent load.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def run(repeats, output):
+    # Set before importing settings, so a local .env can never select a paid provider.
+    os.environ.update(
+        RAG_MODE="local",
+        RERANK="0",
+        CHROMA_PATH=str(INDEX_PATH),
+        CHROMA_COLLECTION=COLLECTION.removesuffix("_local"),
+    )
+    import chromadb
+
+    from src.api.main import QuestionRequest, ask_question
+    from src.index.build_index import build
+    from src.ingest.fetch_corpus import MANIFEST, TARGET, fetch
+    from src.ingest.parse_docs import load_raw_docs
+    from src.retriever.retriever import database, retrieve
+    from src.utils import settings
+
+    if settings.MODE != "local" or settings.RERANK:
+        raise RuntimeError("Run the benchmark in its own process")
+    check_isolation(database(), settings.COLLECTION)
+    fetch()
+    cases = load_gold()
+    check_gold(
+        cases, {(d["source"], d["page"]): d["text"] for d in load_raw_docs(TARGET)}
+    )
+    reset_index(database(), settings.COLLECTION, settings.MODEL)
+    passages = build(TARGET)
+    if passages > SEARCH_WIDTH:
+        raise RuntimeError("Raise SEARCH_WIDTH above the number of passages")
+
+    ask_question(QuestionRequest(question=cases[0]["question"]))  # warm-up
+    rows, samples = [], []
+    for case in cases:
+        request = QuestionRequest(question=case["question"])
+        outcomes = []
+        for _ in range(repeats):
+            start = time.perf_counter()
+            answer = ask_question(request)
+            samples.append((time.perf_counter() - start) * 1000)
+            outcomes.append(answer.model_dump_json())
+        if len(set(outcomes)) != 1:
+            raise RuntimeError(f"{case['id']}: the local baseline is not deterministic")
+        chunks, evidence = retrieve(case["question"])[:K], case["evidence"]
+        rows.append(
+            {
+                "id": case["id"],
+                "category": case["category"],
+                "recall_at_5": recall(chunks, evidence) if evidence else None,
+                "passage_recall_at_5": recall(chunks, evidence, has_quote)
+                if evidence
+                else None,
+                "precision_at_5": precision(chunks, evidence) if evidence else None,
+                "abstained": answer.abstained,
+                "returned": [
+                    f"{c['metadata']['source'].removesuffix('.pdf')} p.{c['metadata']['page']}"
+                    for c in chunks
+                ],
+            }
+        )
+    approved = all(c["review"] == "approved" for c in cases)
+    result = {
+        "status": "VALIDATED" if approved else "PROVISIONAL",
+        "configuration": {
+            "embedding": settings.MODEL,
+            "chromadb": chromadb.__version__,
+            "python": platform.python_version(),
+            "platform": platform.system(),
+            "passages": passages,
+            "search": "exhaustive",
+            "repeats": repeats,
+            "manifest_sha256": sha256(
+                MANIFEST.read_text(encoding="utf-8").encode()
+            ).hexdigest(),
+            "gold_sha256": sha256(
+                DATASET.read_text(encoding="utf-8").encode()
+            ).hexdigest(),
+        },
+        "metrics": summarize(rows),
+        "latency_ms": {
+            "p50": round(percentile(samples, 50), 2),
+            "p95": round(percentile(samples, 95), 2),
+            "samples": len(samples),
+        },
+        "cases": rows,
+    }
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "baseline-local.json").write_text(
+        json.dumps(result, indent=2) + "\n", encoding="utf-8"
+    )
+    (output / "baseline-local.md").write_text(report(result), encoding="utf-8")
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--repeats", type=int, default=20)
+    parser.add_argument("--output", type=Path, default=RESULTS)
+    args = parser.parse_args()
+    if args.repeats < 1:
+        parser.error("--repeats must be at least 1")
+    outcome = run(args.repeats, args.output)
+    print(
+        json.dumps(
+            {k: outcome[k] for k in ("status", "metrics", "latency_ms")}, indent=2
+        )
+    )

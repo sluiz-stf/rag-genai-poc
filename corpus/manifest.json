@@ -1,0 +1,39 @@
+{
+  "corpus": "maintenance-v1",
+  "retrieved_on": "2026-12-30",
+  "documents": [
+    {
+      "id": "doe-pumping-sourcebook-2006",
+      "filename": "doe-pumping-sourcebook-2006.pdf",
+      "title": "Improving Pumping System Performance: A Sourcebook for Industry",
+      "edition": "Second edition, May 2006",
+      "report_number": "DOE/GO-102006-2079",
+      "publisher": "U.S. Department of Energy, Industrial Technologies Program",
+      "url": "https://www.energy.gov/sites/prod/files/2014/05/f16/pump.pdf",
+      "sha256": "e8975ae00a5d74bfb9f1512f8b2cd85a56359f61d8109bbb18bfdc6d3eb52eb4",
+      "pages": 122
+    },
+    {
+      "id": "doe-motor-drive-sourcebook-2008",
+      "filename": "doe-motor-drive-sourcebook-2008.pdf",
+      "title": "Improving Motor and Drive System Performance: A Sourcebook for Industry",
+      "edition": "September 2008",
+      "report_number": "DOE/GO-102008-2317",
+      "publisher": "U.S. Department of Energy, Industrial Technologies Program",
+      "url": "https://www1.eere.energy.gov/manufacturing/tech_assistance/pdfs/motor.pdf",
+      "sha256": "048a73fbabb266070305f01b76fca2494705850b4b8bee0d6fc41da05fb8d81e",
+      "pages": 116
+    },
+    {
+      "id": "nasa-rcm-guide-2008",
+      "filename": "nasa-rcm-guide-2008.pdf",
+      "title": "Reliability-Centered Maintenance Guide for Facilities and Collateral Equipment",
+      "edition": "September 2008 (cover carries both FINAL and DRAFT)",
+      "report_number": null,
+      "publisher": "National Aeronautics and Space Administration",
+      "url": "https://www.nasa.gov/wp-content/uploads/2023/06/nasa-rcmguide.pdf",
+      "sha256": "2d5752842bccfac479d8bd7e621db0c40701082a6cd4e042c53aabe9166da64b",
+      "pages": 472
+    }
+  ]
+}

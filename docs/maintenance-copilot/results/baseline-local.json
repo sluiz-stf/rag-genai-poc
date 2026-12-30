@@ -1,0 +1,228 @@
+{
+  "status": "PROVISIONAL",
+  "configuration": {
+    "embedding": "word-hash-v1",
+    "chromadb": "1.5.9",
+    "python": "3.11.9",
+    "platform": "Windows",
+    "passages": 1106,
+    "search": "exhaustive",
+    "repeats": 20,
+    "manifest_sha256": "6d15dad75a02ef4988549a0cb25be23c86a2d251fa833dbbd5f67bf918dfd12b",
+    "gold_sha256": "ae48ff31bbcd67ffbc2f74026152d460c25a46f1a93430e22d2e47a468ca4286"
+  },
+  "metrics": {
+    "recall_at_5": 0.5455,
+    "passage_recall_at_5": 0.5455,
+    "precision_at_5": 0.2167,
+    "correct_refusal_rate": 1.0,
+    "false_refusal_rate": 0.1818,
+    "by_category": {
+      "direct_lookup": {
+        "questions": 4,
+        "recall_at_5": 0.75,
+        "precision_at_5": 0.25,
+        "abstained": 0.0
+      },
+      "maintenance_procedure": {
+        "questions": 3,
+        "recall_at_5": 0.6667,
+        "precision_at_5": 0.2167,
+        "abstained": 0.0
+      },
+      "multi_document_diagnosis": {
+        "questions": 4,
+        "recall_at_5": 0.25,
+        "precision_at_5": 0.1833,
+        "abstained": 0.5
+      }
+    }
+  },
+  "latency_ms": {
+    "p50": 3.23,
+    "p95": 4.35,
+    "samples": 300
+  },
+  "cases": [
+    {
+      "id": "MC-01",
+      "category": "direct_lookup",
+      "recall_at_5": 0.0,
+      "passage_recall_at_5": 0.0,
+      "precision_at_5": 0.0,
+      "abstained": false,
+      "returned": [
+        "nasa-rcm-guide-2008 p.84",
+        "nasa-rcm-guide-2008 p.135",
+        "nasa-rcm-guide-2008 p.346"
+      ]
+    },
+    {
+      "id": "MC-02",
+      "category": "direct_lookup",
+      "recall_at_5": 1.0,
+      "passage_recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "abstained": false,
+      "returned": [
+        "doe-motor-drive-sourcebook-2008 p.90",
+        "doe-motor-drive-sourcebook-2008 p.85",
+        "doe-motor-drive-sourcebook-2008 p.36",
+        "doe-motor-drive-sourcebook-2008 p.100",
+        "doe-motor-drive-sourcebook-2008 p.89"
+      ]
+    },
+    {
+      "id": "MC-03",
+      "category": "direct_lookup",
+      "recall_at_5": 1.0,
+      "passage_recall_at_5": 1.0,
+      "precision_at_5": 0.6,
+      "abstained": false,
+      "returned": [
+        "doe-pumping-sourcebook-2006 p.116",
+        "doe-pumping-sourcebook-2006 p.38",
+        "doe-pumping-sourcebook-2006 p.37",
+        "doe-pumping-sourcebook-2006 p.39",
+        "doe-motor-drive-sourcebook-2008 p.14"
+      ]
+    },
+    {
+      "id": "MC-04",
+      "category": "direct_lookup",
+      "recall_at_5": 1.0,
+      "passage_recall_at_5": 1.0,
+      "precision_at_5": 0.2,
+      "abstained": false,
+      "returned": [
+        "nasa-rcm-guide-2008 p.60",
+        "nasa-rcm-guide-2008 p.310",
+        "nasa-rcm-guide-2008 p.311",
+        "nasa-rcm-guide-2008 p.61",
+        "nasa-rcm-guide-2008 p.275"
+      ]
+    },
+    {
+      "id": "MC-05",
+      "category": "maintenance_procedure",
+      "recall_at_5": 1.0,
+      "passage_recall_at_5": 1.0,
+      "precision_at_5": 0.25,
+      "abstained": false,
+      "returned": [
+        "doe-motor-drive-sourcebook-2008 p.27",
+        "doe-motor-drive-sourcebook-2008 p.26",
+        "doe-motor-drive-sourcebook-2008 p.80",
+        "doe-motor-drive-sourcebook-2008 p.78"
+      ]
+    },
+    {
+      "id": "MC-06",
+      "category": "maintenance_procedure",
+      "recall_at_5": 0.0,
+      "passage_recall_at_5": 0.0,
+      "precision_at_5": 0.0,
+      "abstained": false,
+      "returned": [
+        "doe-pumping-sourcebook-2006 p.45"
+      ]
+    },
+    {
+      "id": "MC-07",
+      "category": "maintenance_procedure",
+      "recall_at_5": 1.0,
+      "passage_recall_at_5": 1.0,
+      "precision_at_5": 0.4,
+      "abstained": false,
+      "returned": [
+        "nasa-rcm-guide-2008 p.337",
+        "nasa-rcm-guide-2008 p.337",
+        "nasa-rcm-guide-2008 p.169",
+        "doe-motor-drive-sourcebook-2008 p.111",
+        "nasa-rcm-guide-2008 p.338"
+      ]
+    },
+    {
+      "id": "MC-08",
+      "category": "multi_document_diagnosis",
+      "recall_at_5": 0.0,
+      "passage_recall_at_5": 0.0,
+      "precision_at_5": 0.0,
+      "abstained": true,
+      "returned": []
+    },
+    {
+      "id": "MC-09",
+      "category": "multi_document_diagnosis",
+      "recall_at_5": 0.0,
+      "passage_recall_at_5": 0.0,
+      "precision_at_5": 0.0,
+      "abstained": true,
+      "returned": []
+    },
+    {
+      "id": "MC-10",
+      "category": "multi_document_diagnosis",
+      "recall_at_5": 0.5,
+      "passage_recall_at_5": 0.5,
+      "precision_at_5": 0.3333333333333333,
+      "abstained": false,
+      "returned": [
+        "doe-motor-drive-sourcebook-2008 p.28",
+        "doe-motor-drive-sourcebook-2008 p.27",
+        "doe-motor-drive-sourcebook-2008 p.7"
+      ]
+    },
+    {
+      "id": "MC-11",
+      "category": "multi_document_diagnosis",
+      "recall_at_5": 0.5,
+      "passage_recall_at_5": 0.5,
+      "precision_at_5": 0.4,
+      "abstained": false,
+      "returned": [
+        "doe-pumping-sourcebook-2006 p.51",
+        "doe-pumping-sourcebook-2006 p.40",
+        "doe-pumping-sourcebook-2006 p.30",
+        "doe-pumping-sourcebook-2006 p.30",
+        "doe-pumping-sourcebook-2006 p.20"
+      ]
+    },
+    {
+      "id": "MC-12",
+      "category": "unanswerable",
+      "recall_at_5": null,
+      "passage_recall_at_5": null,
+      "precision_at_5": null,
+      "abstained": true,
+      "returned": []
+    },
+    {
+      "id": "MC-13",
+      "category": "unanswerable",
+      "recall_at_5": null,
+      "passage_recall_at_5": null,
+      "precision_at_5": null,
+      "abstained": true,
+      "returned": []
+    },
+    {
+      "id": "MC-14",
+      "category": "unanswerable",
+      "recall_at_5": null,
+      "passage_recall_at_5": null,
+      "precision_at_5": null,
+      "abstained": true,
+      "returned": []
+    },
+    {
+      "id": "MC-15",
+      "category": "unanswerable",
+      "recall_at_5": null,
+      "passage_recall_at_5": null,
+      "precision_at_5": null,
+      "abstained": true,
+      "returned": []
+    }
+  ]
+}
