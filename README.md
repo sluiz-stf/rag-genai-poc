@@ -54,6 +54,16 @@ Only use documents approved for external processing. OpenAI receives document te
 2. Optionally install `python -m pip install -r requirements-rerank.txt` and set RERANK=1. The first reranked query downloads cross-encoder/ms-marco-MiniLM-L-6-v2.
 3. From the root run `python -m src.index.build_index` and then `python -m uvicorn src.api.main:app`. In a second activated terminal run `python -m streamlit run src/ui/app.py --server.address=127.0.0.1`.
 
+## Maintenance Copilot (in progress)
+
+Knowledge Desk is being extended into an assistant for industrial equipment maintenance. The first delivery adds a corpus of three public manuals and a local retrieval benchmark. No agent or cloud service exists yet.
+
+```sh
+python -m src.eval.benchmark
+```
+
+The command downloads about 10 MB from official US government sites, verifies the hashes, builds a separate index and writes the [baseline results](docs/maintenance-copilot/results/baseline-local.md). It uses no API key and does not change the demo index. Results are provisional until the gold set is validated. See the [delivery tracker](docs/maintenance-copilot/deliveries.md) and [corpus sources](corpus/SOURCES.md).
+
 ## Verification
 
 ```sh
