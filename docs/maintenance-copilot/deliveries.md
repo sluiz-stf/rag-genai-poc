@@ -4,7 +4,7 @@ Technical owner and final approver: Stênia Luiz Santos. Reviewers do not change
 
 | Delivery | Implements | Reviews | Planned | Status |
 | --- | --- | --- | --- | --- |
-| A. Corpus and baseline benchmark | Claude | Codex | Weeks 1–3 | Fixes for B01 and B02 done, awaiting Codex verification |
+| A. Corpus and baseline benchmark | Claude | Codex | Weeks 1–3 | Approved on 2026-12-30, merge pending |
 | B. Vertex AI and pgvector | Codex | Claude | Weeks 4–6 | Not started |
 | C. ADK, MCP and agent | Claude | Codex | Weeks 7–10 | Not started |
 | D. Evaluation and results | Codex | Claude | Weeks 11–12 | Not started |
@@ -23,8 +23,9 @@ Technical owner and final approver: Stênia Luiz Santos. Reviewers do not change
 - [x] Automated tests and the existing Knowledge Desk demo check pass. Cloud cost: zero.
 - [x] ADRs approved by the owner.
 - [x] [Gold set](gold-set-review.md) accepted by the owner for the pilot, without a case-by-case technical check. Results stay provisional.
-- [ ] Independent review by Codex completed and blocking findings resolved.
-- [ ] Owner approves push and merge.
+- [x] Independent review by Codex completed. Blocking findings B01 and B02 resolved.
+- [x] Owner approves the delivery and the push.
+- [ ] Owner approves the merge.
 
 ### B. Vertex AI and pgvector
 
@@ -57,6 +58,16 @@ The initial limit is R$ 30. The first estimate for B, C and D adds up to R$ 33 (
 One delivery at a time. One independent review per delivery, then a check of the fixes only. Only defects, relevant risks and unmet acceptance criteria block progress. Optional ideas go to the backlog. Scope grows only by the owner's decision.
 
 ## Backlog
+
+From the Codex review of delivery A:
+
+- BL-01: add Precision@5 with a fixed denominator.
+- BL-02: strengthen evidence that depends on tables.
+- BL-03: validate duplicate IDs and empty quotes in the gold set.
+- BL-04: enlarge the sample of unanswerable questions later.
+- BL-05: check permissions for external processing of the documents. **Due before delivery B starts.**
+
+From the diagnosis:
 
 - Delete the placeholder `src/eval/dataset.jsonl`.
 - Rename or remove the `init.py` files, which are not package markers.
